@@ -63,7 +63,7 @@ Admin dashboard and controls for various data within the website, such as featur
   - Username is set in environment variable `PREVIEW_USER`
   - Password is set in environment variable `PREVIEW_PASS`
 
-### `hayride-schedule`
+### `hayride-schedule` ([[Documentation|Branch:-hayride‐schedule]])
 This is an internal ops interface used by admission booth operators and drivers to track hayride scheduling.
 
 - **Deployment:** Automatically deployed to the following domain:
