@@ -137,6 +137,20 @@ This branch maintains the Maze Game functionality
 - **Integration:** No integration necessary
 - **Merge Target:** -> `staging`, `main`
 
+# Search | `feature/search`
+
+This branch maintains the search functionality
+
+- **Purpose:** A search bar allowing users to search an index of the entire site
+- **Key Components:**
+  - `scripts/crawlHtmlIndex.js`: post-build script that outputs an index of each static page
+  - `config/keywords.json`: Keywords applied to searches to funnel similar terms
+  - `components/home/auxSearch.js`: Search bar used in other parts of the site, linking to `/search`
+  - `app/search/`: Directory that contains server and client components for the search page
+  - `
+- **Integration:**
+- **Merge Target:**
+
 # Photo Ops Contest | `feature/photo-ops-contest`
 
 - **Purpose:**
