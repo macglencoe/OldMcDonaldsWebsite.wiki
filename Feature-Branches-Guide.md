@@ -103,6 +103,19 @@ This branch maintains the Frequently Asked Questions content and usage.
   ```
 - **Merge Target:** -> `staging`, `main`
 
+# Calendar | `feature/calendar`
+
+This branch maintains the Calendar component and content
+
+- **Purpose:** A flexible, functional Calendar provided by FullCalendar, communicating business hours and events to visitors
+- **Key Components:**
+  - `components/calendar.js`: Wrapper for FullCalendar, contains configuration and weather integration
+  - `public/data/schedule.json`: Event data used in the calendar
+- **Integration:**
+  `components/calendar.js` `<Calendar>` is consumed by the home page: `app/page.js`
+- **Merge Target:** -> `staging`, `main`
+
+
 # Photo Ops Contest | `feature/photo-ops-contest`
 
 - **Purpose:**
