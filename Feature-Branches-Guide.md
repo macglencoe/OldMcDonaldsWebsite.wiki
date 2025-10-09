@@ -39,6 +39,15 @@ This branch maintains the error pages' content and functionality
 - **Integration:** No integration necessary
 - **Merge Target**: -> `staging, `main`
 
+# Content | `feature/content`
+
+This branch maintains all copy and visual content in the website
+
+- **Purpose:** Text, images, and other parts of the website that are non-technical.
+- **Key Components:** None
+- **Integration:** No integration necessary
+- **Merge Target:** -> `staging`, `main`
+
 
 
 # Photo Ops Contest | `feature/photo-ops-contest`
