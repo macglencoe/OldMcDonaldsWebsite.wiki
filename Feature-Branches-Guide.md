@@ -115,6 +115,27 @@ This branch maintains the Calendar component and content
   `components/calendar.js` `<Calendar>` is consumed by the home page: `app/page.js`
 - **Merge Target:** -> `staging`, `main`
 
+# Farm Swap | `feature/farm-swap`
+
+This branch maintains the Farm Swap promotional content
+
+- **Purpose:** Promotes the annual Farm Swap event
+- **Key Components:**
+  - `components/home/farmSwapBanner.js`: Promotional banner to be displayed on the website home page
+- **Integration:** No integration necessary
+- **Merge Target:** -> `staging`, `main`
+
+# Maze Game | `feature/main-game`
+
+This branch maintains the Maze Game functionality
+
+- **Purpose:** A QR code scavenger hunt that tracks progress locally
+- **Key Components:**
+  - `app/maze-game/`: Directory that contains server and client components for progress tracking, as well as dynamic code routes
+  - `component/mazeGameEntryForm.js`: Form for submitting user information upon completing the scavenger hunt. Uses Resend API.
+  - `public/data/maze-game.json`: Contains current maze game codes and metadata
+- **Integration:** No integration necessary
+- **Merge Target:** -> `staging`, `main`
 
 # Photo Ops Contest | `feature/photo-ops-contest`
 
