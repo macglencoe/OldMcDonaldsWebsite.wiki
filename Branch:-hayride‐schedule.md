@@ -1,5 +1,13 @@
 # Hayride Schedule Branch Documentation
 
+<img width="1074" height="897" alt="image" src="https://github.com/user-attachments/assets/44926e76-27cb-4514-afa8-306f6a91fecc" />
+
+*Hayride Schedule in "View" mode*
+
+<img width="1073" height="906" alt="image" src="https://github.com/user-attachments/assets/407b9478-fa8c-49f2-9b1e-cb210dc26e21" />
+
+*Hayride Schedule in "Edit" mode*
+
 ## Purpose
 This branch turns the Old McDonald's farm admin site into a hayride operations console. It lets the admissions booth keep wagon rosters accurate in real time and gives drivers a live view of what wagons should run each half-hour slot, how full they are, and which wagons are unscheduled. The focus of this documentation is everything that drives that experience: the database schema, API surface, data-loading and mutation flows, and the React components that render and edit the schedule.
 
