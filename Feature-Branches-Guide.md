@@ -1,6 +1,6 @@
 The `feature/` namespace isolates scoped work to individual branches, allowing asynchronous development and modular tracking. Each feature is documented below, with the goal of making the repository more maintainable and transparent.
 
-> **Note:** This document may not always be up-to-date. Please update your feature branch entry as changes are made.
+> **Note:** This document may not always be up-to-date. Update your feature branch entry as changes are made.
 
 # Feature Flags | `feature/flags`
 This branch maintains the custom feature flags system.
