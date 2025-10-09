@@ -147,9 +147,18 @@ This branch maintains the search functionality
   - `config/keywords.json`: Keywords applied to searches to funnel similar terms
   - `components/home/auxSearch.js`: Search bar used in other parts of the site, linking to `/search`
   - `app/search/`: Directory that contains server and client components for the search page
-  - `
 - **Integration:**
-- **Merge Target:**
+  In `package.json`, add `scripts/crawlHtmlIndex.js` as a `postbuild` script:
+  ```json
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "postbuild": "node scripts/crawlHtmlIndex.js"
+  },
+  ```
+- **Merge Target:** -> `staging`, `main`
 
 # Photo Ops Contest | `feature/photo-ops-contest`
 
