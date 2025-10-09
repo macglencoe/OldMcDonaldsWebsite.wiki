@@ -5,7 +5,7 @@ The `feature/` namespace isolates scoped work to individual branches, allowing a
 # Feature Flags | `feature/flags`
 This branch maintains the custom feature flags system.
 
-- **Purpose**: This branch creates a central, easy way to gate features around the site with conditions
+- **Purpose**: A central, easy way to gate features around the site with conditions
 - **Key Components**: 
   - `public/flags/featureFlags.json`: Where all feature flags and conditons are defined
   - `public/lib/featureEvaluator.js`: Utility for evaluating features based on defined conditions
@@ -25,3 +25,26 @@ This branch maintains the custom feature flags system.
   )
   ```
 - **Merge Target**: -> `staging`, `main`
+
+# Error Pages | `feature/error-pages`
+
+This branch maintains the error pages' content and functionality
+
+- **Purpose:** Error pages such as `404` or `500` that are branded and conditionally provide error information
+- **Key Components:**
+  - `components/error/errorPage.js`: Reusable component for error pages for cohesive branding
+  - `app/error.js`: `500` error page
+  - `app/global-error.js`: Catch-all error page
+  - `app/not-found.js`: `404` error page
+- **Integration:** No integration necessary
+- **Merge Target**: -> `staging, `main`
+
+
+
+# Photo Ops Contest | `feature/photo-ops-contest`
+
+- **Purpose:**
+- **Key Components:**
+  
+- **Integration:**
+- **Merge Target:**
