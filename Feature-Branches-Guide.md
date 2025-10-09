@@ -159,11 +159,3 @@ This branch maintains the search functionality
   },
   ```
 - **Merge Target:** -> `staging`, `main`
-
-# Photo Ops Contest | `feature/photo-ops-contest`
-
-- **Purpose:**
-- **Key Components:**
-  
-- **Integration:**
-- **Merge Target:**
