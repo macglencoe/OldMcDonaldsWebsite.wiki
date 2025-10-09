@@ -61,6 +61,8 @@ These templates drive two behaviors:
 
 ### GET `/api/hayrides`
 
+<img width="801" height="421" alt="image" src="https://github.com/user-attachments/assets/aaf88c08-24d2-4893-a476-268e4b186544" />
+
 - Query parameters: `date=YYYY-MM-DD` (optional). Invalid or missing values default to `todayISO()` (localised to `America/Chicago`).
 - Process:
   1. Load `slot` rows for the given date ordered by start.
@@ -93,6 +95,8 @@ These templates drive two behaviors:
 Errors are logged to the server console and returned as `{ status: 'error', message }` with appropriate HTTP status codes.
 
 ### POST `/api/hayrides`
+
+<img width="621" height="601" alt="image" src="https://github.com/user-attachments/assets/8fd6a174-aa1c-4e47-aaa8-250ba5833b85" />
 
 - Body fields (JSON):
   - `wagonId` (required) - roster or bespoke wagon identifier.
