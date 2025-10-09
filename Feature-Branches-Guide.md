@@ -73,7 +73,7 @@ This branch maintains the reusable parts of the website's user interface
       )
   }
   ```
-- **Merge Target:**
+- **Merge Target:** -> `main`, `staging`
 
 # Photo Ops Contest | `feature/photo-ops-contest`
 
