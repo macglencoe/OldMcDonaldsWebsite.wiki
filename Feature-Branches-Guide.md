@@ -43,7 +43,7 @@ This branch maintains the error pages' content and functionality
 
 This branch maintains all copy and visual content in the website
 
-- **Purpose:** Text, images, and other parts of the website that are non-technical.
+- **Purpose:** Text, images, and other non-technical generic parts of the website.
 - **Key Components:** None
 - **Integration:** No integration necessary
 - **Merge Target:** -> `staging`, `main`
