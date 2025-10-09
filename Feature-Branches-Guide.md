@@ -48,7 +48,32 @@ This branch maintains all copy and visual content in the website
 - **Integration:** No integration necessary
 - **Merge Target:** -> `staging`, `main`
 
+# Layout | `feature/layout`
 
+This branch maintains the reusable parts of the website's user interface
+
+- **Purpose:** Accessible, appealing UI elements that give the website a cohesive experience
+- **Key Components:**
+  - `app/layout.js`: Technical chrome used on all pages
+  - `components/layout.js`: Visual chrome used on most pages, but optional
+  - `components/navbar.js`: Header of the website
+  - `components/footer.js`: Footer of the website
+- **Integration:**
+  `components/layout.js` can be used on any page by importing it and using it as the first element in the page function:
+  ```jsx
+  import Layout from "@/components/layout";
+  
+  // ... //
+  
+  export default function Page() {
+      return (
+          <Layout>
+              // ... //
+          </Layout>
+      )
+  }
+  ```
+- **Merge Target:**
 
 # Photo Ops Contest | `feature/photo-ops-contest`
 
