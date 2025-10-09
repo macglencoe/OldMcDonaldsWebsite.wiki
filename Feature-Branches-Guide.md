@@ -75,6 +75,34 @@ This branch maintains the reusable parts of the website's user interface
   ```
 - **Merge Target:** -> `main`, `staging`
 
+# FAQ | `/feature/faq`
+
+This branch maintains the Frequently Asked Questions content and usage.
+
+- **Purpose:** Frequently Asked Questions content, and components that display them
+- **Key Components:**
+  - `app/faq.js`: Main FAQ page
+  - `components/faqSearchList.js`: Searchable FAQ list
+  - `components/faqDrop.js`: Styled FAQ drop-down
+  - `components/auxiliaryFAQ.js`: Non-searchable FAQ list used in page layout conditionally
+  - `public/data/faq.json`: Authoritative list of FAQ items
+- **Integration:**
+
+  The Auxiliary FAQ is used in the layout component of most pages, rendered only if FAQ questions are assigned to that page.
+  
+  To add items to the Auxiliary FAQ of a page, add a `"pages"` array to the item in `public/data/faq.json`:
+  
+  ```json
+  {
+    "question": "Can I buy tickets online?",
+    "answer": "At this time, admission is paid at the gate. Online sales are not currently on our roadmap.",
+    "pages": [
+      "/visit"
+    ],
+  },
+  ```
+- **Merge Target:** -> `staging`, `main`
+
 # Photo Ops Contest | `feature/photo-ops-contest`
 
 - **Purpose:**
