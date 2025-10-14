@@ -2,7 +2,7 @@ The `feature/` namespace isolates scoped work to individual branches, allowing a
 
 > **Note:** This document may not always be up-to-date. Update your feature branch entry as changes are made.
 
-# Feature Flags | `feature/flags`
+# Feature Flags | `feature/flags` ([[Documentation|Feature:-flags]])
 This branch maintains the custom feature flags system.
 
 - **Purpose**: A central, easy way to gate features around the site with conditions
