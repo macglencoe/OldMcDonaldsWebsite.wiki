@@ -61,9 +61,9 @@ The loader is responsible for fetching, validating, caching, and instrumenting t
 Error handling leans defensive:
 
 1. Missing environment variable → log an error, clear caches, emit `flags_env_missing` and `flags_cache_cleared`.
-2. Non-200 responses → log details, emit `flags_fetch_failure`, and when it is a 404 also emit `flags_blob_not_found` with the missing path.
-3. Parse issues or non-object JSON → treated as invalid payloads; caches reset and diagnostics are recorded.
-4. Network failures → caught and routed to the same `handleFailure` path so downstream code sees `null`.
+2. Non-200 responses → log details, emit `flags_fetch_failure`, and when it is a 404 also emit `flags_blob_not_found` with the missing path. In these transient cases we retain the existing `lastKnownGood` payload so callers keep seeing the last successful configuration.
+3. Parse issues or non-object JSON → treated as invalid payloads; caches reset and diagnostics are recorded because the payload itself is corrupt.
+4. Network failures → caught and routed through the same handler, but they now fall back to `lastKnownGood` rather than blowing away the cache.
 
 All analytics calls run through `safeTrack()` to avoid throwing if the analytics backend hiccups.
 
