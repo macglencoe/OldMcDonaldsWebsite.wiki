@@ -1,154 +1,156 @@
-# Feature Flags System
+# Feature Flags with Statsig & Vercel Flags SDK
 
-## Purpose
-This feature flag rebuild replaces the bundled json flags with a solution backed by Blob Storage and React context. It keeps server and client components in lockstep, gives us full control over rollout cadence, and keeps legacy helpers working without sweeping refactors.
+This document explains how the Old McDonald’s site manages feature flags after the migration from bundled flags with custom evaluators to Statsig. It covers the server-side loading flow, client-side access patterns, dynamic config/argument support, and operational guidelines for adding or modifying flags.
 
-## High-Level Architecture
+---
 
-    Request hits Next.js route
-        +-- app/layout.js (server component)
-            +-- await loadFlags()
-            +-- memoises getFeatureEvaluator(flags)
-            +-- wraps children in <FlagsProvider flags={flags}>
+## Overview
 
-    React tree
-        +-- Server components call getFeatureEvaluator() on demand
-        +-- Client components call useFlags()
-            +-- provides { flags, isFeatureEnabled, getFeatureArg }
+The app now relies on **Statsig** as the source of truth for all feature gates and dynamic configuration. On the Next.js side we use Vercel’s **Flags SDK (`flags/next`)** to:
 
-    Shared caches
-        +-- public/lib/featureEvaluator.js (boolean gates)
-        +-- public/lib/featureArguments.js (argument lookups)
-        +-- both stay synchronised via setFeatureFlags / setFeatureArgumentFlags
+- define a catalog of gates and dynamic configs (`app/flags.js`)
+- identify the visitor so Statsig can evaluate personalized rules
+- evaluate all relevant flags during a server render
+- expose normalized data to both server and client components through React context (`app/FlagsContext.js`)
 
-    Observability
-        +-- app/flags.js funnels diagnostics to @vercel/analytics/server
+Dynamic configs (currently used for `show_flood_banner`) let us bundle argument payloads alongside the gate toggles.
 
-One fetch per request is the goal. The root layout is the natural place to do it because every page flows through that component.
+---
 
-## Blob Payloads
-Flags live wherever `process.env.FLAGS_URL` points. The loader expects a top-level object keyed by flag name. Each value can carry `default`, `operator`, `conditions`, and optional `args`.
+## File map
 
-```json
-{
-  "show_flood_banner": {
-    "default": false,
-    "operator": "AND",
-    "conditions": [
-      { "criteria": "env", "operator": "in", "value": ["production", "preview"] },
-      { "criteria": "time", "operator": "before", "value": "2025-11-02T00:00:00.000Z" }
-    ],
-    "args": [
-      {
-        "key": "dates",
-        "type": "dates",
-        "values": ["2025-10-12T17:00:00.000Z"]
-      }
-    ]
-  }
-}
-```
+| File | Purpose |
+| --- | --- |
+| `app/flags.js` | Central Statsig integration: flag definitions, evaluation helpers, argument normalization. |
+| `app/FlagsContext.js` | React context that surfaces `isFeatureEnabled` and `getFeatureArg` to client components. |
+| `app/layout.js`, `app/page.js`, `app/activities/...`, etc. | Server components that call `loadFlags()` and pass the result to `<FlagsProvider>`. |
+| `components/home/floodBanner.js`, `components/contactForm.js`, `components/footer.js`, etc. | Client components that call `useFlags()` to read gates/args. |
+| `docs/feature-flags.md` | This reference document. |
 
-`public/flags/featureFlags.json` is shipped in the repo as a seed file. Point `FLAGS_URL` at that asset during local development or copy its contents into the blob service that production hits.
+Legacy files removed: `public/lib/featureEvaluator.js`, `public/lib/featureArguments.js`, `public/flags/featureFlags.json`. All flag logic is now runtime-evaluated.
 
-## Server Loader (`app/flags.js`)
-The loader is responsible for fetching, validating, caching, and instrumenting the flag payload.
+---
 
-- **`loadFlags()`** - Issues a `fetch` against `FLAGS_URL` with `next: { revalidate: 30 }`, so Next.js will reuse the response for 30 seconds. Successful responses hydrate the in-memory `lastKnownGood` cache and update both evaluator modules.
-- **`getFlags()`** - Returns `lastKnownGood` for debugging, tests, or console inspection.
-- **`getFeatureEvaluator(flags?)` / `getFeatureArgumentGetter(flags?)`** - Each helper returns a closure bound to whichever payload you pass. When omitted they default to `lastKnownGood`, keeping server components lightweight.
+## Server-side evaluation flow
 
-Error handling leans defensive:
+`app/flags.js` exports three primitives:
 
-1. Missing environment variable → log an error, clear caches, emit `flags_env_missing` and `flags_cache_cleared`.
-2. Non-200 responses → log details, emit `flags_fetch_failure`, and when it is a 404 also emit `flags_blob_not_found` with the missing path. In these transient cases we retain the existing `lastKnownGood` payload so callers keep seeing the last successful configuration.
-3. Parse issues or non-object JSON → treated as invalid payloads; caches reset and diagnostics are recorded because the payload itself is corrupt.
-4. Network failures → caught and routed through the same handler, but they now fall back to `lastKnownGood` rather than blowing away the cache.
+- `loadFlags(options?)`: Resolves `{ gates, configs }` by calling Statsig via `flags/next`. Results are memoized per request to avoid duplicate SDK calls.
+- `getFeatureEvaluator(flags?)`: Returns a function `isEnabled(key)` that reads a pre-resolved gate snapshot (defaults to the static fallback map) and converts the result to boolean.
+- `getFeatureArgumentGetter(flags?)`: Returns a getter `getArg(key, param)` for dynamic config arguments.
 
-All analytics calls run through `safeTrack()` to avoid throwing if the analytics backend hiccups.
-
-## React Context (`app/FlagsContext.js`)
-`FlagsProvider` takes the payload returned by the loader (or `{}` when unavailable) and prepares a context value with three pieces of state:
-
-- `flags` - the raw object for components that want direct inspection.
-- `isFeatureEnabled` - a memoised closure returned by `createFeatureEvaluator(flags)`.
-- `getFeatureArg` - a memoised closure from `createFeatureArgumentGetter(flags)`.
-
-The provider also calls `setFeatureFlags` and `setFeatureArgumentFlags` to keep the legacy helpers in `public/lib` up to date on the client. `useFlags()` throws when no provider is present, which helps catch configuration regressions early. Any client component rendered by the app shell already sits under the provider because `app/layout.js` wraps the entire tree.
-
-## Evaluator Modules (`public/lib`)
-Both modules follow the same pattern: a module-level cache plus helpers to swap that cache or read from it.
-
-### `featureEvaluator.js`
-- `setFeatureFlags(flags)` - replaces the cache with a validated object (defaults to `{}` when `flags` is falsy).
-- `isFeatureEnabled(key, context?)` - returns the evaluated boolean, falling back to the flag’s `default` when the flag or operator is unknown.
-- `createFeatureEvaluator(flags)` - returns a closure bound to a specific payload so server components can evaluate without mutating shared state.
-- **Condition support**:
-  - `time` with `before` / `after` operators. Uses `context.now` when provided, otherwise current time.
-  - `env` with `equals` or `in`. Pass `context.env` to override the default environment.
-  - Unknown criteria and operators log a warning and return `false` or `default` respectively.
-
-### `featureArguments.js`
-- `setFeatureArgumentFlags(flags)` - mirrors the evaluator cache for argument lookups.
-- `getFeatureArg(key, param)` - reads from the active cache; returns the argument object or `null`.
-- `createFeatureArgumentGetter(flags)` - returns an argument lookup bound to a particular payload.
-
-Because both modules rely entirely on the cache setters, no one imports JSON directly anymore. Whatever the loader fetched is what the runtime sees.
-
-## Using Flags
-The workflow divides cleanly between server components, client components, and legacy modules.
-
-### Server Components
-Fetch once and reuse the helpers:
-
-```js
+```ts
 // app/layout.js
-export default async function RootLayout({ children }) {
-  const flags = await loadFlags();
-  const isFeatureEnabled = getFeatureEvaluator(flags);
+const flags = await loadFlags();
+const isFeatureEnabled = getFeatureEvaluator(flags);
 
-  return (
-    <html lang="en">
-      <body>
-        {isFeatureEnabled('show_cookie_notice') && <CookieNotice />}
-        <FlagsProvider flags={flags}>{children}</FlagsProvider>
-      </body>
-    </html>
-  );
-}
+return (
+  <html>
+    <body>
+      {isFeatureEnabled('show_cookie_notice') && <CookieNotice />}
+      <FlagsProvider flags={flags}>{children}</FlagsProvider>
+    </body>
+  </html>
+);
 ```
 
-Other server components can either accept `isFeatureEnabled` as a prop from the layout or call `getFeatureEvaluator()` with no arguments to reuse the shared cache.
+> **Note**: All server components that need gates must call `loadFlags()` themselves (or reuse the `flags` object provided by a parent). The helpers accept an optional snapshot argument so you can reuse work instead of re-evaluating Statsig.
 
-### Client Components
-Consume the context hook for ergonomic access:
+### Request identification
 
-```js
-'use client';
-import { useFlags } from '@/app/FlagsContext';
+Statsig requires a user object for targeting and to produce deterministic stable IDs. The file `app/flags.js` registers a custom `identify` implementation:
 
-export default function Footer() {
-  const { isFeatureEnabled, getFeatureArg } = useFlags();
-  const floodDates = getFeatureArg('show_flood_banner', 'dates')?.values ?? [];
+- first tries the `statsig-stable-id` cookie (Statsig’s client SDK writes this)
+- falls back to `x-vercel-id`, then `x-request-id`, then IP address, finally `"anonymous"`
+- sets `userAgent` and `custom.vercelId` properties when available
 
-  if (!isFeatureEnabled('show_vendor_promos')) return null;
+This identity function feeds both gate and config evaluations, so Statsig rules can target environment, user segments, etc.
 
-  // render footer content...
-}
+### Gate definitions
+
+The array `GATE_DEFINITIONS` lists every feature toggle, its canonical key, and its default value (used if Statsig is unavailable). Each entry becomes a `flags/next` feature declaration behind the scenes. The adapter automatically logs exposures so Statsig analytics stay accurate.
+
+### Dynamic config definitions
+
+`CONFIG_DEFINITIONS` drives argument fetching. For each entry we specify:
+
+- `statsigKey`: the actual Statsig Dynamic Config ID (e.g. `show_flood_banner_config`)
+- `flagKey`: the key we register with `flags/next` (defaults to `${statsigKey}.config`)
+- `targetKey`: the name consumers use in `getFeatureArg` (defaults to the Statsig key without suffix)
+- `defaultValue`: fallback structure if Statsig returns nothing
+
+When `loadFlags()` runs, it evaluates every config, normalizes its shape, and stores entries in `configs[targetKey]`.
+
+---
+
+## Client-side access with `FlagsProvider`
+
+`app/FlagsContext.js` exports:
+
+- `FlagsProvider`: wraps parts of the tree that need flags. It expects the `{ gates, configs }` snapshot produced on the server, but defaults to empty maps if none is supplied.
+- `useFlags()`: returns `{ flags, isFeatureEnabled, getFeatureArg }`.
+
+Example usage inside a client component:
+
+```tsx
+// components/home/floodBanner.js
+const { getFeatureArg } = useFlags();
+const datesArg = getFeatureArg('show_flood_banner', 'dates');
+const dates = Array.isArray(datesArg?.values) ? datesArg.values : [];
 ```
 
-`useFlags()` always returns stable function references thanks to `useMemo()`, so components can safely list them in dependency arrays.
+The provider memoizes the derived helpers so consumers aren’t re-created on every render. Arguments are given a consistent structure: each response has `{ key, values: string[], raw }`, where `raw` is whatever Statsig returned for that key.
 
-### Legacy Modules
-Imports such as `import { isFeatureEnabled } from '@/public/lib/featureEvaluator'` still work. Whenever the loader or provider runs, both caches refresh, so shared modules continue to see the latest data without refactoring call sites yet.
+### Server components that also need flags
 
-## Analytics and Observability
-Every meaningful branch in `app/flags.js` reports an event via `@vercel/analytics/server`:
+Server-only code (e.g. `app/page.js`, `components/home/hero.js`) should call `loadFlags()` and `getFeatureEvaluator()` directly at the top of the module. They don’t need the context because they execute on the server side only. You can still pass the same `flags` object down to `<FlagsProvider>` so client components reuse the data without re-fetching.
 
-- `flags_fetch_success` with `{ source: 'remote' }` whenever a payload lands.
-- `flags_fetch_failure` tagged with `{ reason, status }` to bucket network, HTTP, and parsing issues.
-- `flags_blob_not_found` when the blob returns 404 (includes the missing `path` and `runtime: 'server'`).
-- `flags_env_missing` when `FLAGS_URL` is absent.
-- `flags_cache_cleared` whenever caches reset, paired with `{ trigger, runtime }`.
+---
 
-These events give visibility into rollout health. If flags look stale in production, start by inspecting these analytics streams.
+## Working with arguments / dynamic configs
+
+Statsig namespaces feature gates and dynamic configs separately but they share the same key space as a whole. Because we already have a gate named `show_flood_banner`, the dynamic config uses `show_flood_banner_config` to avoid collisions. The Next.js adapter maps that back to `show_flood_banner` via `targetKey`.
+
+In the Statsig Console:
+
+1. Create or edit the Dynamic Config `show_flood_banner_config`.
+2. Provide payload data in one of two supported shapes:
+
+   ```jsonc
+   // Structured form (mirrors the old Edge Config schema)
+   {
+     "args": [
+       {
+         "key": "dates",
+         "type": "dates",
+         "values": ["2025-10-12T17:00"]
+       }
+     ]
+   }
+   ```
+
+   ```jsonc
+   // Simplified form (per-key values)
+   {
+     "dates": ["2025-10-12T17:00"]
+   }
+   ```
+
+Both variants normalize to the same `getFeatureArg('show_flood_banner', 'dates')` response.
+
+### Adding a new argument-based flag
+
+1. Set up the gate in Statsig (Feature Gate for on/off behavior).
+2. Create a Dynamic Config for its payload (choose a unique key).
+3. Update `CONFIG_DEFINITIONS` with `{ statsigKey, targetKey, defaultValue }`.
+4. Read the argument with `getFeatureArg(targetKey, param)` in your component.
+
+If the config functions as a simple toggle with only top-level properties, you can omit the old `args` array entirely, since the normalization logic handles both patterns.
+
+---
+
+## Fallback behavior & error handling
+
+- All gates have a `defaultValue`. If Statsig errors or the SDK can’t initialize, `loadFlags()` logs the issue and returns the default map.
+- Dynamic configs default to an empty object. `getFeatureArg` returns `null` when the argument is absent.
+- When `options.force` is passed to `loadFlags({ force: true })`, the function bypasses the per-request memoization. This is useful for manual refreshes (e.g., admin routes) but should be avoided during normal renders for performance.
